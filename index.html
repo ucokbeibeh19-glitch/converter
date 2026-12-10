@@ -72,30 +72,13 @@
 
             <div class="section-title-row">
               <div><div class="eyebrow">HASIL PEMINDAIAN</div><h2>Ringkasan ekstraksi</h2></div>
-              <div class="section-actions">
-                <button class="quiet-button" id="save-session" type="button" disabled>Save sesi</button>
-                <button class="quiet-button" id="open-session" type="button">Open sesi</button>
-                <button class="quiet-button" id="export-csv" type="button" disabled>Ekspor CSV</button>
-                <button class="quiet-button" id="export-json" type="button" disabled>Ekspor JSON</button>
-                <button class="quiet-button" id="clear-files" type="button" disabled>Hapus semua</button>
-              </div>
-              <input id="session-input" type="file" accept=".json,application/json" hidden />
+              <button class="quiet-button" id="clear-files" type="button" disabled>Hapus semua</button>
             </div>
             <div class="stats-grid">
               <article class="stat-card"><div class="stat-label">FILE DIMUAT <span>▤</span></div><strong id="file-count">0</strong><small>file layar</small></article>
               <article class="stat-card"><div class="stat-label">WINDOW <span>▱</span></div><strong id="window-count">0</strong><small>jendela terdeteksi</small></article>
               <article class="stat-card"><div class="stat-label">KONTROL / LABEL <span>◫</span></div><strong id="button-count">0</strong><small>label UI ditemukan</small></article>
               <article class="stat-card"><div class="stat-label">TAG UNIK <span>#</span></div><strong id="tag-count">0</strong><small>tag Read / Write</small></article>
-            </div>
-
-            <div class="result-filters" aria-label="Filter hasil ekstraksi">
-              <input id="result-search" class="catalog-search" type="search" autocomplete="off" placeholder="Cari layar, tombol, equipment, atau tag..." />
-              <select id="tag-access-filter" class="select-field" aria-label="Filter akses tag">
-                <option value="all">Semua akses tag</option>
-                <option value="read">Read saja</option>
-                <option value="write">Write saja</option>
-                <option value="unmatched">Belum ada di database</option>
-              </select>
             </div>
 
             <div class="results-panel">

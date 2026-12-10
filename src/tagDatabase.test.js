@@ -15,7 +15,6 @@ test('looks up tag names case-insensitively with workbook metadata', () => {
   assert.equal(tag.dataType, 'Integer');
   assert.equal(tag.ioItem, 'C352_I_CKQT_01');
 });
-
 test('searches comments and caps rendered results while counting all matches', () => {
   const result = searchTagRecords('1', 1);
   assert.equal(result.records.length, 1);
@@ -173,77 +172,4 @@ test('includes workbook metadata and database match status in the shared export 
   assert.equal(tagSection.rows[0][4], 'Amount');
   assert.equal(tagSection.rows[0].at(-1), 'Cocok');
   assert.equal(tagSection.rows[1].at(-1), 'Tidak ditemukan');
-});
-
-test('decodes BOM UTF-16 WIN files and reports incomplete WVW/Win pairing', async () => {
-  const previousReader = globalThis.FileReader;
-  globalThis.FileReader = class {
-    readAsArrayBuffer(file) {
-      file.arrayBuffer().then((result) => {
-        this.result = result;
-        this.onload();
-      }, (error) => {
-        this.error = error;
-        this.onerror();
-      });
-    }
-  };
-  const text = 'C261(Set_Repair)\n"Setting"\nC352_I_CKQT_01 = 1;';
-  const utf16 = new Uint8Array((text.length + 1) * 2);
-  utf16[0] = 0xff;
-  utf16[1] = 0xfe;
-  for (let index = 0; index < text.length; index += 1) {
-    utf16[2 + index * 2] = text.charCodeAt(index);
-  }
-  const file = {
-    name: 'VIEW35.win',
-    size: utf16.length,
-    arrayBuffer: async () => utf16.buffer,
-  };
-
-  try {
-    const [report] = await parseProjectFiles([file]);
-    assert.equal(report.windowName, 'C261(Set_Repair)');
-    assert.ok(report.tags.some((tag) => tag.name === 'C352_I_CKQT_01'));
-    assert.ok(report.diagnostics.warnings.some((warning) => /tanpa pasangan \.wvw/i.test(warning)));
-  } finally {
-    if (previousReader === undefined) delete globalThis.FileReader;
-    else globalThis.FileReader = previousReader;
-  }
-});
-
-test('removes legacy code-page control characters from extracted labels', async () => {
-  const previousReader = globalThis.FileReader;
-  globalThis.FileReader = class {
-    readAsArrayBuffer(file) {
-      file.arrayBuffer().then((result) => {
-        this.result = result;
-        this.onload();
-      }, (error) => {
-        this.error = error;
-        this.onerror();
-      });
-    }
-  };
-  const encode = (value) => new TextEncoder().encode(value);
-  const prefix = encode('C261(Set_Repair)\n"Setting"\n"');
-  const suffix = encode(' button"\nC352_I_CKQT_01 = 1;');
-  const bytes = new Uint8Array(prefix.length + 1 + suffix.length);
-  bytes.set(prefix);
-  bytes[prefix.length] = 0x81;
-  bytes.set(suffix, prefix.length + 1);
-  const file = {
-    name: 'VIEW35.win',
-    size: bytes.length,
-    arrayBuffer: async () => bytes.buffer,
-  };
-
-  try {
-    const [report] = await parseProjectFiles([file]);
-    assert.ok(report.filePreviews[0].buttons.includes('Setting'));
-    assert.ok(report.filePreviews[0].buttons.every((label) => !/[\u0080-\u009f]/.test(label)));
-  } finally {
-    if (previousReader === undefined) delete globalThis.FileReader;
-    else globalThis.FileReader = previousReader;
-  }
 });

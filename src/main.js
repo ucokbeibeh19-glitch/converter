@@ -6,14 +6,7 @@ import { generateDocx, renderDocxPreview } from './generators/docxGenerator.js';
 import { generatePdf, renderPdfPreview } from './generators/pdfGenerator.js';
 import { searchTagRecords, TAG_DATABASE_COUNT } from './tagDatabase.js';
 
-const state = {
-  reports: [],
-  sourceFiles: new Map(),
-  summary: '',
-  summaryMode: 'auto',
-  resultSearch: '',
-  tagAccessFilter: 'all',
-};
+const state = { reports: [], sourceFiles: new Map(), summary: '', summaryMode: 'auto' };
 const viewTitles = {
   'view-parser': 'Upload & Parser',
   'view-tags': 'Referensi Tag InTouch',
@@ -164,51 +157,17 @@ function renderTagCatalog(query = '') {
 
 function renderReports() {
   const list = $('#file-list');
-  const visibleReports = state.reports.filter((report) => {
-    const query = state.resultSearch.trim().toLowerCase();
-    if (!query) return true;
-    const haystack = [
-      report.windowName,
-      report.baseName,
-      ...report.buttons,
-      ...report.equipment,
-      ...report.tags.map((tag) => `${tag.name} ${tag.database?.comment || ''}`),
-      ...report.sourceFiles.win,
-      ...report.sourceFiles.wvw,
-    ].join(' ').toLowerCase();
-    return haystack.includes(query);
-  }).map((report) => {
-    if (state.tagAccessFilter === 'all') return report;
-    const visibleTags = report.tags.filter((tag) => {
-      if (state.tagAccessFilter === 'read') return tag.read;
-      if (state.tagAccessFilter === 'write') return tag.write;
-      if (state.tagAccessFilter === 'unmatched') return !tag.database;
-      return true;
-    });
-    return visibleTags.length === report.tags.length ? report : { ...report, tags: visibleTags };
-  }).filter((report) => {
-    if (state.tagAccessFilter === 'all') return true;
-    if (state.tagAccessFilter === 'unmatched') return report.tags.length > 0;
-    return report.tags.length > 0;
-  });
   if (!state.reports.length) {
     list.innerHTML = '<div class="empty-state"><span>⌁</span><p>File .win atau .wvw yang sudah diproses akan muncul di sini.</p></div>';
     return;
   }
-  if (!visibleReports.length) {
-    list.innerHTML = '<div class="empty-state"><span>⌕</span><p>Tidak ada laporan yang cocok dengan pencarian/filter.</p></div>';
-    return;
-  }
-  list.innerHTML = visibleReports.map((report) => {
+  list.innerHTML = state.reports.map((report) => {
     const sources = [...report.sourceFiles.win, ...report.sourceFiles.wvw];
     const sourceTypes = [
       report.sourceFiles.win.length ? 'WIN' : '',
       report.sourceFiles.wvw.length ? 'WVW' : '',
     ].filter(Boolean);
     const filePreviews = report.filePreviews.map(renderFilePreview).join('');
-    const warnings = (report.diagnostics?.warnings || []).map((warning) =>
-      `<li>${escapeHtml(warning)}</li>`
-    ).join('');
     const buttonRows = report.buttons.length
       ? report.buttons.map((button) => `<tr><td>${escapeHtml(button)}</td><td>Tombol / UI</td></tr>`).join('')
       : '<tr><td colspan="2">Tidak terdeteksi</td></tr>';
@@ -251,7 +210,6 @@ function renderReports() {
         <div class="loaded-file-metrics"><span>${report.buttons.length} TOMBOL</span><span>${report.tags.length} TAG</span></div>
         <span class="file-size">${formatFileSize(report.size)}</span>
         <button class="remove-file" type="button" data-remove="${escapeHtml(report.id)}" aria-label="Hapus ${escapeHtml(report.windowName)}">×</button>
-        ${warnings ? `<div class="report-warnings"><strong>Perlu diperiksa</strong><ul>${warnings}</ul></div>` : ''}
         ${filePreviews}
         <details class="report-details">
           <summary>Lihat hasil ekstraksi bersih</summary>
@@ -314,11 +272,7 @@ function updateApp() {
   const totalWindows = state.reports.length;
   const totalButtons = state.reports.reduce((sum, report) => sum + report.buttons.length, 0);
   const totalTags = totalUniqueTags();
-  const loadedFileCount = state.sourceFiles.size || new Set(state.reports.flatMap((report) => [
-    ...report.sourceFiles.win,
-    ...report.sourceFiles.wvw,
-  ])).size;
-  $('#file-count').textContent = loadedFileCount;
+  $('#file-count').textContent = state.sourceFiles.size;
   $('#window-count').textContent = totalWindows;
   $('#button-count').textContent = totalButtons;
   $('#tag-count').textContent = totalTags;
@@ -327,9 +281,6 @@ function updateApp() {
     ? `${totalWindows} layar · ${totalButtons} tombol · ${totalTags} tag unik`
     : 'Belum ada file untuk ditampilkan';
   $('#clear-files').disabled = !state.reports.length;
-  $('#save-session').disabled = !state.reports.length;
-  $('#export-csv').disabled = !state.reports.length;
-  $('#export-json').disabled = !state.reports.length;
   $('#download-txt').disabled = !state.reports.length;
   $('#download-docx').disabled = !state.reports.length;
   $('#download-pdf').disabled = !state.reports.length;
@@ -380,93 +331,6 @@ function downloadTxt() {
     lineNumbers: $('#txt-line-numbers').checked,
   });
   downloadText(content, `${slug($('#doc-project').value || 'intouch-documentation')}.txt`);
-}
-
-function csvCell(value) {
-  const text = String(value ?? '');
-  return `"${text.replace(/"/g, '""')}"`;
-}
-
-function downloadCsv() {
-  if (!state.reports.length) return;
-  const rows = [['Layar', 'Tagname', 'Klasifikasi', 'Komentar', 'Sumber', 'Item I/O', 'Read', 'Write', 'Database']];
-  for (const report of state.reports) {
-    for (const tag of report.tags) {
-      rows.push([
-        report.windowName,
-        tag.name,
-        tag.type,
-        tag.database?.comment || '',
-        tag.database?.source || '',
-        tag.database?.ioItem || '',
-        tag.read ? 'Read' : '',
-        tag.write ? 'Write' : '',
-        tag.database ? 'Cocok' : 'Tidak ditemukan',
-      ]);
-    }
-  }
-  const csv = '\ufeff' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
-  downloadText(csv, `${slug($('#doc-project').value || 'intouch-documentation')}-tags.csv`);
-  showToast('Daftar tag CSV berhasil diekspor.');
-}
-
-function saveSession() {
-  if (!state.reports.length) return;
-  const session = {
-    format: 'intouch-desk-session',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    metadata: getMetadata(),
-    summary: state.summary,
-    summaryMode: state.summaryMode,
-    reports: state.reports,
-  };
-  const blob = new Blob([JSON.stringify(session, null, 2)], { type: 'application/json' });
-  saveBlob(blob, `${slug($('#doc-project').value || 'intouch-documentation')}.intouch.json`);
-  showToast('Sesi proyek berhasil disimpan.');
-}
-
-async function openSession(file) {
-  if (!file) return;
-  try {
-    const session = JSON.parse(await file.text());
-    if (session.format !== 'intouch-desk-session' || !Array.isArray(session.reports)) {
-      throw new Error('Format sesi InTouch Desk tidak dikenali.');
-    }
-    state.reports = session.reports;
-    state.sourceFiles = new Map();
-    state.summary = session.summary || '';
-    state.summaryMode = session.summaryMode === 'manual' ? 'manual' : 'auto';
-    const metadata = session.metadata || {};
-    $('#doc-project').value = metadata.project || '';
-    $('#doc-author').value = metadata.author || '';
-    $('#doc-revision').value = metadata.revision || 'Rev. 00';
-    $('#doc-scheme').value = metadata.scheme || 'blue';
-    $('#summary-text').value = state.summary;
-    updateApp();
-    showToast(`Sesi memuat ${state.reports.length} laporan layar.`);
-  } catch (error) {
-    showToast(`Gagal membuka sesi: ${error.message}`, 'error');
-  }
-}
-
-function exportJson() {
-  if (!state.reports.length) return;
-  const audit = {
-    format: 'intouch-desk-audit',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    metadata: getMetadata(),
-    summary: state.summary,
-    reports: state.reports.map((report) => ({
-      ...report,
-      sourceFiles: report.sourceFiles,
-      diagnostics: report.diagnostics,
-    })),
-  };
-  const blob = new Blob([JSON.stringify(audit, null, 2)], { type: 'application/json' });
-  saveBlob(blob, `${slug($('#doc-project').value || 'intouch-documentation')}-audit.json`);
-  showToast('Data audit JSON berhasil diekspor.');
 }
 
 async function downloadDocx() {
@@ -553,28 +417,12 @@ $('#file-list').addEventListener('click', (event) => {
   updateApp();
 });
 $('#tag-search').addEventListener('input', (event) => renderTagCatalog(event.target.value));
-$('#result-search').addEventListener('input', (event) => {
-  state.resultSearch = event.target.value;
-  renderReports();
-});
-$('#tag-access-filter').addEventListener('change', (event) => {
-  state.tagAccessFilter = event.target.value;
-  renderReports();
-});
 $('#clear-files').addEventListener('click', () => {
   state.reports = [];
   state.sourceFiles.clear();
   updateSummary(true);
   updateApp();
 });
-$('#save-session').addEventListener('click', saveSession);
-$('#open-session').addEventListener('click', () => $('#session-input').click());
-$('#session-input').addEventListener('change', (event) => {
-  openSession(event.target.files[0]);
-  event.target.value = '';
-});
-$('#export-csv').addEventListener('click', downloadCsv);
-$('#export-json').addEventListener('click', exportJson);
 $('#refresh-summary').addEventListener('click', () => {
   updateSummary(true);
   updatePreviews();

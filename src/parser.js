@@ -38,44 +38,6 @@ function decodeAscii(buffer) {
   return output.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n');
 }
 
-function normalizeDecodedText(text) {
-  return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, '\n')
-    .replace(/[\u0080-\u009f]/g, '')
-    .replace(/\r\n?/g, '\n');
-}
-
-function decodeSourceBuffer(buffer) {
-  const bytes = new Uint8Array(buffer);
-  if (bytes.length >= 2) {
-    if (bytes[0] === 0xff && bytes[1] === 0xfe) {
-      return normalizeDecodedText(new TextDecoder('utf-16le').decode(buffer));
-    }
-    if (bytes[0] === 0xfe && bytes[1] === 0xff) {
-      return normalizeDecodedText(new TextDecoder('utf-16be').decode(buffer));
-    }
-  }
-  let evenNulls = 0;
-  let oddNulls = 0;
-  for (let index = 0; index < bytes.length; index += 1) {
-    if (bytes[index] !== 0) continue;
-    if (index % 2 === 0) evenNulls += 1;
-    else oddNulls += 1;
-  }
-  if (evenNulls > bytes.length / 8) return normalizeDecodedText(new TextDecoder('utf-16le').decode(buffer));
-  if (oddNulls > bytes.length / 8) return normalizeDecodedText(new TextDecoder('utf-16be').decode(buffer));
-  if (bytes.some((byte) => byte >= 0x80)) {
-    for (const encoding of ['utf-8', 'windows-1252']) {
-      try {
-        const decoder = new TextDecoder(encoding, { fatal: encoding === 'utf-8' });
-        return normalizeDecodedText(decoder.decode(buffer));
-      } catch {
-        // Try the next supported InTouch file encoding.
-      }
-    }
-  }
-  return decodeAscii(buffer);
-}
-
 function cleanText(text) {
   return text.replace(SCRIPT_METADATA_PATTERN, ' ').replace(/[«ÿÍ]+/g, '\n');
 }
@@ -222,13 +184,10 @@ function analyzeTagsAndEvents(statements, windowName) {
         read: false,
         write: false,
         database,
-        confidence: 0.7,
         screens: new Set(),
       };
       entry.read ||= Boolean(isRead);
       entry.write ||= Boolean(isTarget);
-      if (database) entry.confidence = Math.max(entry.confidence, 0.95);
-      if (assignment || /^IF\b/i.test(statement)) entry.confidence = Math.max(entry.confidence, 0.9);
       entry.screens.add(windowName);
       tags.set(name, entry);
       if (isTarget && /_Event$/i.test(name) && TAG_VALUE_PATTERN.test(rhs.trim())) {
@@ -274,8 +233,8 @@ function createFilePreview(file, text, windowName) {
 
 async function parseOnePair(base, pair) {
   const [winBuffers, wvwBuffers] = await Promise.all([
-    Promise.all(pair.win.map(async (file) => ({ file, text: decodeSourceBuffer(await readFileBuffer(file)) }))),
-    Promise.all(pair.wvw.map(async (file) => ({ file, text: cleanText(decodeSourceBuffer(await readFileBuffer(file))) }))),
+    Promise.all(pair.win.map(async (file) => ({ file, text: decodeAscii(await readFileBuffer(file)) }))),
+    Promise.all(pair.wvw.map(async (file) => ({ file, text: cleanText(decodeAscii(await readFileBuffer(file))) }))),
   ]);
   const winSource = winBuffers[0];
   const windowName = winSource ? extractWindowName(winSource.text, winSource.file.name) : base;
@@ -290,13 +249,6 @@ async function parseOnePair(base, pair) {
   const statements = extractScriptStatements(contentText);
   const { tags, events } = analyzeTagsAndEvents(statements, windowName);
   const scriptBlocks = groupScriptBlocks(statements, contentText, buttons);
-  const unmatchedTags = tags.filter((tag) => !tag.database);
-  const warnings = [
-    ...(pair.win.length === 0 ? ['File .wvw dimuat tanpa pasangan .win.'] : []),
-    ...(pair.wvw.length === 0 ? ['File .win dimuat tanpa pasangan .wvw.'] : []),
-    ...(unmatchedTags.length ? `${unmatchedTags.length} tag tidak ditemukan di database referensi.` : ''),
-  ].filter(Boolean);
-  const sources = [...pair.win, ...pair.wvw];
   return {
     id: base.toLowerCase(),
     baseName: base,
@@ -310,12 +262,6 @@ async function parseOnePair(base, pair) {
     tags,
     events,
     scriptBlocks,
-    diagnostics: {
-      warnings,
-      unmatchedTags: unmatchedTags.map((tag) => tag.name),
-      sourceCount: sources.length,
-      parsedAt: new Date().toISOString(),
-    },
   };
 }
 

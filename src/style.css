@@ -90,8 +90,6 @@ h1 em { color: #328f89; font-style: normal; }
 .upload-meta i { width: 3px; height: 3px; margin: 0 4px; border-radius: 50%; background: #7cafaa; }
 .section-title-row { display: flex; align-items: flex-end; justify-content: space-between; margin: 31px 0 12px; }
 .section-title-row h2 { margin: 5px 0 0; color: #263640; font: 700 16px Manrope, sans-serif; letter-spacing: -.35px; }
-.section-actions { display: flex; align-items: center; gap: 13px; }
-.result-filters { display: grid; grid-template-columns: minmax(220px, 1fr) 180px; gap: 8px; margin-top: 14px; }
 .quiet-button { padding: 7px 0; border: 0; color: #839097; background: none; font-size: 10px; }
 .quiet-button:not(:disabled):hover { color: #b64e4e; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
@@ -135,9 +133,6 @@ h1 em { color: #328f89; font-style: normal; }
 .remove-file { width: 24px; height: 24px; border: 0; border-radius: 5px; color: #a4afb3; background: transparent; font-size: 17px; }
 .remove-file:hover { color: #ae4c4c; background: #fff2f1; }
 .report-card { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto 24px; }
-.report-warnings { grid-column: 1 / -1; margin-top: 8px; padding: 8px 10px; border: 1px solid #eedfc1; border-radius: 6px; color: #806e4f; background: #fffaf0; font-size: 9px; }
-.report-warnings strong { display: block; margin-bottom: 3px; }
-.report-warnings ul { margin: 0; padding-left: 16px; }
 .source-clean-preview { grid-column: 1 / -1; min-width: 0; margin-top: 8px; padding: 11px; border: 1px solid #e4e9ec; border-radius: 7px; background: #fbfcfc; }
 .source-preview-win { border-top: 3px solid #59a79b; }
 .source-preview-wvw { border-top: 3px solid #7184ae; background: #fafbfe; }
@@ -329,9 +324,6 @@ h1 em { color: #328f89; font-style: normal; }
   .upload-zone { min-height: 190px; padding: 15px; }
   .upload-meta { font-size: 7px; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .section-title-row { align-items: flex-start; flex-direction: column; gap: 9px; }
-  .section-actions { flex-wrap: wrap; gap: 8px 11px; }
-  .result-filters { grid-template-columns: 1fr; }
   .stat-card { min-height: 79px; padding: 11px; }
   .tag-catalog-panel { padding: 12px; }
   .catalog-badge { font-size: 7px; }

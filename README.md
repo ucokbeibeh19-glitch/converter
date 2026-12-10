@@ -17,13 +17,6 @@ Untuk membuat aplikasi mandiri, jalankan:
 npm run build
 ```
 
-Untuk menjalankan seluruh test parser dan regresi:
-
-```sh
-npm test
-npm run check
-```
-
 Buka `dist/index.html` langsung di browser melalui `file://`. Seluruh JavaScript dan CSS sudah disatukan ke satu file HTML; tidak diperlukan server untuk penggunaan setelah build. Parsing dan pembuatan dokumen berlangsung lokal di browser.
 
 ## Database tag InTouch
@@ -37,11 +30,3 @@ python scripts/import_tag_database.py /path/to/tagname_InTouch.xlsx
 ```
 
 Menu **Referensi Tag** tersedia terpisah di sidebar. Di **Upload & Parser**, preview `.win` menampilkan identitas layar, kontrol/tombol, equipment, dan tag; preview `.wvw` menampilkan QuickScript, tag Read/Write, dan kode event. Jika pasangan dimuat, kedua preview tetap ditampilkan dalam format masing-masing.
-
-## Fitur sesi dan audit
-
-- Pencarian lintas layar, tombol, equipment, dan tag beserta filter akses Read/Write atau tag yang belum cocok database.
-- Peringatan untuk file `.win` atau `.wvw` yang tidak memiliki pasangan serta tag yang belum ditemukan di katalog.
-- **Save sesi** menyimpan metadata, ringkasan, dan hasil parser sebagai file JSON yang dapat dibuka kembali.
-- **Ekspor CSV** menghasilkan daftar tag dalam format spreadsheet; **Ekspor JSON** menghasilkan paket audit yang berisi sumber, hasil, diagnosa, dan metadata.
-- Pemrosesan tetap sepenuhnya lokal di browser. Sesi tidak menyimpan isi file biner sumber, hanya hasil ekstraksi yang dapat dibuka kembali.
