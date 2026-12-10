@@ -1,0 +1,22 @@
+{
+  "name": "intouch-win-documenter",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js",
+    "check": "npm test && npm run build"
+  },
+  "dependencies": {
+    "docx": "^9.5.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.2"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "vite-plugin-singlefile": "^2.2.0"
+  }
+}
