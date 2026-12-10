@@ -38,14 +38,20 @@ function decodeAscii(buffer) {
   return output.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n');
 }
 
+function normalizeDecodedText(text) {
+  return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, '\n')
+    .replace(/[\u0080-\u009f]/g, '')
+    .replace(/\r\n?/g, '\n');
+}
+
 function decodeSourceBuffer(buffer) {
   const bytes = new Uint8Array(buffer);
   if (bytes.length >= 2) {
     if (bytes[0] === 0xff && bytes[1] === 0xfe) {
-      return new TextDecoder('utf-16le').decode(buffer);
+      return normalizeDecodedText(new TextDecoder('utf-16le').decode(buffer));
     }
     if (bytes[0] === 0xfe && bytes[1] === 0xff) {
-      return new TextDecoder('utf-16be').decode(buffer);
+      return normalizeDecodedText(new TextDecoder('utf-16be').decode(buffer));
     }
   }
   let evenNulls = 0;
@@ -55,13 +61,13 @@ function decodeSourceBuffer(buffer) {
     if (index % 2 === 0) evenNulls += 1;
     else oddNulls += 1;
   }
-  if (evenNulls > bytes.length / 8) return new TextDecoder('utf-16le').decode(buffer);
-  if (oddNulls > bytes.length / 8) return new TextDecoder('utf-16be').decode(buffer);
+  if (evenNulls > bytes.length / 8) return normalizeDecodedText(new TextDecoder('utf-16le').decode(buffer));
+  if (oddNulls > bytes.length / 8) return normalizeDecodedText(new TextDecoder('utf-16be').decode(buffer));
   if (bytes.some((byte) => byte >= 0x80)) {
     for (const encoding of ['utf-8', 'windows-1252']) {
       try {
         const decoder = new TextDecoder(encoding, { fatal: encoding === 'utf-8' });
-        return decoder.decode(buffer);
+        return normalizeDecodedText(decoder.decode(buffer));
       } catch {
         // Try the next supported InTouch file encoding.
       }

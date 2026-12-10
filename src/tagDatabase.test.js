@@ -211,3 +211,39 @@ test('decodes BOM UTF-16 WIN files and reports incomplete WVW/Win pairing', asyn
     else globalThis.FileReader = previousReader;
   }
 });
+
+test('removes legacy code-page control characters from extracted labels', async () => {
+  const previousReader = globalThis.FileReader;
+  globalThis.FileReader = class {
+    readAsArrayBuffer(file) {
+      file.arrayBuffer().then((result) => {
+        this.result = result;
+        this.onload();
+      }, (error) => {
+        this.error = error;
+        this.onerror();
+      });
+    }
+  };
+  const encode = (value) => new TextEncoder().encode(value);
+  const prefix = encode('C261(Set_Repair)\n"Setting"\n"');
+  const suffix = encode(' button"\nC352_I_CKQT_01 = 1;');
+  const bytes = new Uint8Array(prefix.length + 1 + suffix.length);
+  bytes.set(prefix);
+  bytes[prefix.length] = 0x81;
+  bytes.set(suffix, prefix.length + 1);
+  const file = {
+    name: 'VIEW35.win',
+    size: bytes.length,
+    arrayBuffer: async () => bytes.buffer,
+  };
+
+  try {
+    const [report] = await parseProjectFiles([file]);
+    assert.ok(report.filePreviews[0].buttons.includes('Setting'));
+    assert.ok(report.filePreviews[0].buttons.every((label) => !/[\u0080-\u009f]/.test(label)));
+  } finally {
+    if (previousReader === undefined) delete globalThis.FileReader;
+    else globalThis.FileReader = previousReader;
+  }
+});
