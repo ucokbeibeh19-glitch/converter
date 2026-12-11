@@ -21,7 +21,7 @@ Buka `dist/index.html` langsung di browser melalui `file://`. Seluruh JavaScript
 
 ## Database tag InTouch
 
-Katalog lokal berisi 18.774 tag dari sheet `Semua Tag` pada workbook `tagname_InTouch.xlsx`. Aplikasi memakai katalog ini untuk mencocokkan tag hasil parsing dan menyediakan pencarian offline berdasarkan nama, komentar, tipe, sumber, atau item I/O. Tag yang tidak ada di katalog tetap ditampilkan dan ditandai sebagai tidak ditemukan.
+Aplikasi memakai katalog ini untuk mencocokkan tag hasil parsing dan menyediakan pencarian offline berdasarkan nama, komentar, tipe, sumber, atau item I/O. Tag yang tidak ada di katalog tetap ditampilkan dan ditandai sebagai tidak ditemukan.
 
 Metadata yang cocok—termasuk tipe, komentar, sumber, item I/O, alarm group, serta batas EU/raw—ikut disertakan pada hasil parser dan laporan TXT, DOCX, serta PDF. Untuk memperbarui snapshot katalog, jalankan:
 
