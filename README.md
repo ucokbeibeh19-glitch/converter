@@ -26,7 +26,7 @@ Aplikasi memakai katalog ini untuk mencocokkan tag hasil parsing dan menyediakan
 Metadata yang cocok—termasuk tipe, komentar, sumber, item I/O, alarm group, serta batas EU/raw—ikut disertakan pada hasil parser dan laporan TXT, DOCX, serta PDF. Untuk memperbarui snapshot katalog, jalankan:
 
 ```sh
-python scripts/import_tag_database.py /path/to/tagname_InTouch.xlsx
+python scripts/import_tag_database.py /path/to/your_tag_database.xlsx
 ```
 
 Menu **Referensi Tag** tersedia terpisah di sidebar. Di **Upload & Parser**, preview `.win` menampilkan identitas layar, kontrol/tombol, equipment, dan tag; preview `.wvw` menampilkan QuickScript, tag Read/Write, dan kode event. Jika pasangan dimuat, kedua preview tetap ditampilkan dalam format masing-masing.
